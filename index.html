@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кот-Линго 🐱</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: system-ui, sans-serif;
+    background: #fdf6e3;
+    color: #333;
+    min-height: 100vh;
+    padding: 16px;
+  }
+  .app { max-width: 600px; margin: 0 auto; }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 16px;
+  }
+  .stats { display: flex; gap: 12px; font-size: 14px; }
+  .stat { background: #fff; padding: 6px 12px; border-radius: 20px; box-shadow: 0 2px 4px rgba(0,0,0,.1); }
+  .cat {
+    text-align: center; font-size: 80px; margin: 10px 0;
+    transition: transform .2s;
+  }
+  .cat.happy { transform: scale(1.1) rotate(-5deg); }
+  .cat.sad { transform: scale(.9) rotate(5deg); }
+  .card {
+    background: #fff; border-radius: 16px; padding: 20px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    margin-bottom: 16px;
+  }
+  .question { font-size: 18px; margin-bottom: 12px; }
+  .options { display: grid; gap: 8px; }
+  .opt {
+    padding: 12px; border: 2px solid #e0e0e0; border-radius: 12px;
+    background: #fff; cursor: pointer; font-size: 16px;
+    transition: all .15s;
+  }
+  .opt:hover { border-color: #ffb703; background: #fff8e1; }
+  .opt.correct { border-color: #2a9d8f; background: #e0f2f1; }
+  .opt.wrong { border-color: #e63946; background: #ffebee; }
+  button.primary {
+    width: 100%; padding: 14px; font-size: 16px;
+    background: #ffb703; border: none; border-radius: 12px;
+    cursor: pointer; font-weight: bold;
+    margin-top: 8px;
+  }
+  button.primary:active { transform: scale(.98); }
+  .chat-toggle {
+    position: fixed; bottom: 16px; right: 16px;
+    width: 56px; height: 56px; border-radius: 50%;
+    background: #ffb703; border: none; font-size: 28px;
+    cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.2);
+    z-index: 10;
+  }
+  .chat-panel {
+    position: fixed; bottom: 80px; right: 16px;
+    width: 320px; max-height: 400px;
+    background: #fff; border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.2);
+    display: none; flex-direction: column;
+    overflow: hidden;
+    z-index: 10;
+  }
+  .chat-panel.open { display: flex; }
+  .chat-header { background: #ffb703; padding: 10px 14px; font-weight: bold; }
+  .chat-messages { flex: 1; overflow-y: auto; padding: 10px; font-size: 14px; }
+  .msg { margin-bottom: 8px; padding: 8px 10px; border-radius: 10px; max-width: 85%; }
+  .msg.user { background: #fff8e1; margin-left: auto; }
+  .msg.bot { background: #e0f2f1; }
+  .chat-input { display: flex; border-top: 1px solid #eee; }
+  .chat-input input { flex: 1; padding: 10px; border: none; outline: none; }
+  .chat-input button { padding: 10px 14px; background: #ffb703; border: none; cursor: pointer; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🐱 Кот-Линго</h1>
+    <div class="stats">
+      <div class="stat">🔥 <span id="streak">0</span></div>
+      <div class="stat">⭐ <span id="xp">0</span></div>
+    </div>
+  </header>
+
+  <div class="cat" id="cat">🐱</div>
+
+  <div class="card" id="lesson-card">
+    <div class="question" id="question">Загрузка...</div>
+    <div class="options" id="options"></div>
+    <button class="primary hidden" id="next-btn" onclick="nextQuestion()">Далее →</button>
+  </div>
+
+  <div class="card hidden" id="done-card">
+    <h2>Урок пройден! 🎉</h2>
+    <p>Кот доволен. Возвращайся завтра — серия растёт!</p>
+    <button class="primary" onclick="restart()">Пройти ещё раз</button>
+  </div>
+</div>
+
+<button class="chat-toggle" onclick="toggleChat()">💬</button>
+<div class="chat-panel" id="chat-panel">
+  <div class="chat-header">🐱 Спроси кота</div>
+  <div class="chat-messages" id="chat-messages"></div>
+  <div class="chat-input">
+    <input id="chat-text" placeholder="Спроси..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button onclick="sendChat()">→</button>
+  </div>
+</div>
+
+<script>
+// ==== НАСТРОЙКИ ====
+const AGNES_KEY = 'ВАШ_НОВЫЙ_КЛЮЧ';
+const AGNES_URL = 'https://apihub.agnes-ai.com/v1/chat/completions';
+
+// ==== УРОКИ ====
+const lessons = [
+  {
+    question: 'Как переводится "cat"?',
+    options: ['собака', 'кот', 'птица', 'рыба'],
+    answer: 1
+  },
+  {
+    question: 'Как сказать "Привет" по-английски?',
+    options: ['Bye', 'Hello', 'Thanks', 'Sorry'],
+    answer: 1
+  },
+  {
+    question: 'Что значит "I love you"?',
+    options: ['Я тебя вижу', 'Я тебя люблю', 'Я тебя знаю', 'Я тебя жду'],
+    answer: 1
+  }
+];
+
+let current = 0;
+let correctCount = 0;
+let xp = +localStorage.getItem('xp') || 0;
+let streak = +localStorage.getItem('streak') || 0;
+let lastDay = localStorage.getItem('lastDay');
+
+updateStats();
+checkStreak();
+loadQuestion();
+
+function updateStats() {
+  document.getElementById('xp').textContent = xp;
+  document.getElementById('streak').textContent = streak;
+}
+
+function checkStreak() {
+  const today = new Date().toDateString();
+  if (lastDay === today) return;
+  const yesterday = new Date(Date.now() - 86400000).toDateString();
+  if (lastDay === yesterday) streak++;
+  else streak = 1;
+  lastDay = today;
+  localStorage.setItem('streak', streak);
+  localStorage.setItem('lastDay', today);
+  updateStats();
+}
+
+function loadQuestion() {
+  if (current >= lessons.length) {
+    finishLesson();
+    return;
+  }
+  const l = lessons[current];
+  document.getElementById('question').textContent = l.question;
+  const opts = document.getElementById('options');
+  opts.innerHTML = '';
+  l.options.forEach((text, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.textContent = text;
+    btn.onclick = () => choose(i, btn);
+    opts.appendChild(btn);
+  });
+  document.getElementById('next-btn').classList.add('hidden');
+}
+
+function choose(i, btn) {
+  const l = lessons[current];
+  const all = document.querySelectorAll('.opt');
+  all.forEach(b => b.onclick = null);
+  if (i === l.answer) {
+    btn.classList.add('correct');
+    correctCount++;
+    xp += 10;
+    localStorage.setItem('xp', xp);
+    updateStats();
+    setCat('happy');
+  } else {
+    btn.classList.add('wrong');
+    all[l.answer].classList.add('correct');
+    setCat('sad');
+  }
+  document.getElementById('next-btn').classList.remove('hidden');
+}
+
+function setCat(mood) {
+  const c = document.getElementById('cat');
+  c.className = 'cat ' + mood;
+  setTimeout(() => c.className = 'cat', 800);
+}
+
+function nextQuestion() {
+  current++;
+  loadQuestion();
+}
+
+function finishLesson() {
+  document.getElementById('lesson-card').classList.add('hidden');
+  document.getElementById('done-card').classList.remove('hidden');
+  setCat('happy');
+}
+
+function restart() {
+  current = 0;
+  correctCount = 0;
+  document.getElementById('done-card').classList.add('hidden');
+  document.getElementById('lesson-card').classList.remove('hidden');
+  loadQuestion();
+}
+
+// ==== ЧАТ С ИИ ====
+let chatHistory = [];
+
+function toggleChat() {
+  document.getElementById('chat-panel').classList.toggle('open');
+}
+
+async function sendChat() {
+  const input = document.getElementById('chat-text');
+  const q = input.value.trim();
+  if (!q) return;
+  input.value = '';
+  addMsg(q, 'user');
+  chatHistory.push({ role: 'user', content: q });
+
+  addMsg('Кот думает...', 'bot');
+  const thinking = document.querySelector('.msg.bot:last-child');
+
+  try {
+    const res = await fetch(AGNES_URL, {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + AGNES_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: 'agnes-3.0-flash',
+        messages: [
+          { role: 'system', content: 'Ты кот-репетитор английского по имени Мурзик. Отвечай кратко, дружелюбно, исправляй ошибки в английском, объясняй по-русски.' },
+          ...chatHistory.slice(-10)
+        ],
+        max_tokens: 400
+      })
+    });
+    if (res.status === 429) throw new Error('Кот устал, попробуй через минуту 🐱');
+    if (!res.ok) throw new Error('Ошибка ' + res.status);
+    const data = await res.json();
+    const answer = data.choices[0].message.content;
+    thinking.textContent = answer;
+    chatHistory.push({ role: 'assistant', content: answer });
+  } catch (e) {
+    thinking.textContent = '😿 ' + e.message;
+  }
+}
+
+function addMsg(text, who) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + who;
+  div.textContent = text;
+  const box = document.getElementById('chat-messages');
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+</script>
+</body>
+</html>
