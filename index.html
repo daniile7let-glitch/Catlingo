@@ -31,6 +31,17 @@
     box-shadow: 0 4px 12px rgba(0,0,0,.08);
     margin-bottom: 16px;
   }
+  .lesson-list { display: grid; gap: 12px; }
+  .lesson-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 16px; border-radius: 12px;
+    background: #fff; border: 2px solid #e0e0e0;
+    cursor: pointer; transition: all .15s;
+  }
+  .lesson-item:hover { border-color: #ffb703; background: #fff8e1; }
+  .lesson-item.done { border-color: #2a9d8f; background: #e0f2f1; }
+  .lesson-title { font-weight: bold; }
+  .lesson-status { font-size: 13px; color: #888; }
   .question { font-size: 18px; margin-bottom: 12px; }
   .options { display: grid; gap: 8px; }
   .opt {
@@ -88,16 +99,25 @@
 
   <div class="cat" id="cat">🐱</div>
 
-  <div class="card" id="lesson-card">
-    <div class="question" id="question">Загрузка...</div>
+  <!-- Меню уроков -->
+  <div class="card" id="menu-card">
+    <h2 style="margin-bottom:12px;">Уроки</h2>
+    <div class="lesson-list" id="lesson-list"></div>
+  </div>
+
+  <!-- Экран урока -->
+  <div class="card hidden" id="lesson-card">
+    <button class="primary" style="width:auto; padding:6px 12px; margin-bottom:12px;" onclick="backToMenu()">← К урокам</button>
+    <div class="question" id="question"></div>
     <div class="options" id="options"></div>
     <button class="primary hidden" id="next-btn" onclick="nextQuestion()">Далее →</button>
   </div>
 
+  <!-- Экран завершения -->
   <div class="card hidden" id="done-card">
     <h2>Урок пройден! 🎉</h2>
     <p>Кот доволен. Возвращайся завтра — серия растёт!</p>
-    <button class="primary" onclick="restart()">Пройти ещё раз</button>
+    <button class="primary" onclick="backToMenu()">К урокам</button>
   </div>
 </div>
 
@@ -113,37 +133,50 @@
 
 <script>
 // ==== НАСТРОЙКИ ====
-const AGNES_KEY = 'ВАШ_НОВЫЙ_КЛЮЧ';
+const AGNES_KEY = 'ВСТАВЬТЕ_НОВЫЙ_КЛЮЧ';
 const AGNES_URL = 'https://apihub.agnes-ai.com/v1/chat/completions';
 
 // ==== УРОКИ ====
 const lessons = [
   {
-    question: 'Как переводится "cat"?',
-    options: ['собака', 'кот', 'птица', 'рыба'],
-    answer: 1
+    id: 'animals',
+    title: 'Животные',
+    questions: [
+      { question: 'Как переводится "cat"?', options: ['собака', 'кот', 'птица', 'рыба'], answer: 1 },
+      { question: 'Как переводится "dog"?', options: ['кот', 'собака', 'птица', 'рыба'], answer: 1 },
+      { question: 'Как переводится "bird"?', options: ['рыба', 'птица', 'кот', 'собака'], answer: 1 }
+    ]
   },
   {
-    question: 'Как сказать "Привет" по-английски?',
-    options: ['Bye', 'Hello', 'Thanks', 'Sorry'],
-    answer: 1
+    id: 'greetings',
+    title: 'Приветствия',
+    questions: [
+      { question: 'Как сказать "Привет" по-английски?', options: ['Bye', 'Hello', 'Thanks', 'Sorry'], answer: 1 },
+      { question: 'Как сказать "Пока" по-английски?', options: ['Hello', 'Bye', 'Please', 'Sorry'], answer: 1 },
+      { question: 'Что значит "Thank you"?', options: ['Пожалуйста', 'Спасибо', 'Извини', 'Привет'], answer: 1 }
+    ]
   },
   {
-    question: 'Что значит "I love you"?',
-    options: ['Я тебя вижу', 'Я тебя люблю', 'Я тебя знаю', 'Я тебя жду'],
-    answer: 1
+    id: 'love',
+    title: 'Чувства',
+    questions: [
+      { question: 'Что значит "I love you"?', options: ['Я тебя вижу', 'Я тебя люблю', 'Я тебя знаю', 'Я тебя жду'], answer: 1 },
+      { question: 'Что значит "I am happy"?', options: ['Я голоден', 'Я счастлив', 'Я устал', 'Я злой'], answer: 1 },
+      { question: 'Что значит "I am sad"?', options: ['Я рад', 'Я грустный', 'Я сплю', 'Я бегу'], answer: 1 }
+    ]
   }
 ];
 
-let current = 0;
-let correctCount = 0;
+let currentLesson = null;
+let currentQ = 0;
 let xp = +localStorage.getItem('xp') || 0;
 let streak = +localStorage.getItem('streak') || 0;
 let lastDay = localStorage.getItem('lastDay');
+let doneLessons = JSON.parse(localStorage.getItem('doneLessons') || '{}');
 
 updateStats();
 checkStreak();
-loadQuestion();
+renderMenu();
 
 function updateStats() {
   document.getElementById('xp').textContent = xp;
@@ -162,16 +195,38 @@ function checkStreak() {
   updateStats();
 }
 
+function renderMenu() {
+  const list = document.getElementById('lesson-list');
+  list.innerHTML = '';
+  lessons.forEach(l => {
+    const done = doneLessons[l.id];
+    const div = document.createElement('div');
+    div.className = 'lesson-item' + (done ? ' done' : '');
+    div.innerHTML = `<div><div class="lesson-title">${l.title}</div><div class="lesson-status">${l.questions.length} заданий</div></div><div>${done ? '✅' : '▶️'}</div>`;
+    div.onclick = () => startLesson(l.id);
+    list.appendChild(div);
+  });
+}
+
+function startLesson(id) {
+  currentLesson = lessons.find(l => l.id === id);
+  currentQ = 0;
+  document.getElementById('menu-card').classList.add('hidden');
+  document.getElementById('done-card').classList.add('hidden');
+  document.getElementById('lesson-card').classList.remove('hidden');
+  loadQuestion();
+}
+
 function loadQuestion() {
-  if (current >= lessons.length) {
+  if (currentQ >= currentLesson.questions.length) {
     finishLesson();
     return;
   }
-  const l = lessons[current];
-  document.getElementById('question').textContent = l.question;
+  const q = currentLesson.questions[currentQ];
+  document.getElementById('question').textContent = q.question;
   const opts = document.getElementById('options');
   opts.innerHTML = '';
-  l.options.forEach((text, i) => {
+  q.options.forEach((text, i) => {
     const btn = document.createElement('button');
     btn.className = 'opt';
     btn.textContent = text;
@@ -182,19 +237,18 @@ function loadQuestion() {
 }
 
 function choose(i, btn) {
-  const l = lessons[current];
+  const q = currentLesson.questions[currentQ];
   const all = document.querySelectorAll('.opt');
   all.forEach(b => b.onclick = null);
-  if (i === l.answer) {
+  if (i === q.answer) {
     btn.classList.add('correct');
-    correctCount++;
     xp += 10;
     localStorage.setItem('xp', xp);
     updateStats();
     setCat('happy');
   } else {
     btn.classList.add('wrong');
-    all[l.answer].classList.add('correct');
+    all[q.answer].classList.add('correct');
     setCat('sad');
   }
   document.getElementById('next-btn').classList.remove('hidden');
@@ -207,22 +261,23 @@ function setCat(mood) {
 }
 
 function nextQuestion() {
-  current++;
+  currentQ++;
   loadQuestion();
 }
 
 function finishLesson() {
+  doneLessons[currentLesson.id] = true;
+  localStorage.setItem('doneLessons', JSON.stringify(doneLessons));
   document.getElementById('lesson-card').classList.add('hidden');
   document.getElementById('done-card').classList.remove('hidden');
   setCat('happy');
 }
 
-function restart() {
-  current = 0;
-  correctCount = 0;
+function backToMenu() {
+  document.getElementById('lesson-card').classList.add('hidden');
   document.getElementById('done-card').classList.add('hidden');
-  document.getElementById('lesson-card').classList.remove('hidden');
-  loadQuestion();
+  document.getElementById('menu-card').classList.remove('hidden');
+  renderMenu();
 }
 
 // ==== ЧАТ С ИИ ====
@@ -280,4 +335,4 @@ function addMsg(text, who) {
 }
 </script>
 </body>
-</html>
+</html> 
