@@ -7,116 +7,209 @@
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   body {
-    font-family: system-ui, sans-serif;
-    background: #fdf6e3;
-    color: #333;
+    font-family: system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg, #ffd6e8 0%, #d8f3dc 45%, #cde7ff 100%);
+    background-attachment: fixed;
+    color: #2b2d42;
     min-height: 100vh;
     padding: 16px;
   }
-  .app { max-width: 600px; margin: 0 auto; }
+  .app { max-width: 620px; margin: 0 auto; }
   header {
     display: flex; justify-content: space-between; align-items: center;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
   }
-  .stats { display: flex; gap: 12px; font-size: 14px; }
-  .stat { background: #fff; padding: 6px 12px; border-radius: 20px; box-shadow: 0 2px 4px rgba(0,0,0,.1); }
-  .cat {
-    text-align: center; font-size: 80px; margin: 10px 0;
-    transition: transform .2s;
+  h1 {
+    font-size: 26px;
+    background: linear-gradient(90deg, #ff5d8f, #52b788, #3a86ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
-  .cat.happy { transform: scale(1.1) rotate(-5deg); }
-  .cat.sad { transform: scale(.9) rotate(5deg); }
+  .stats { display: flex; gap: 10px; font-size: 14px; }
+  .stat {
+    background: rgba(255,255,255,.75);
+    padding: 6px 12px; border-radius: 20px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.08);
+    backdrop-filter: blur(6px);
+  }
+  .cat-wrap { display: flex; justify-content: center; margin: 6px 0 14px; }
+  .cat-svg {
+    width: 150px; height: 150px;
+    transition: transform .3s ease;
+    filter: drop-shadow(0 6px 10px rgba(0,0,0,.12));
+  }
+  .cat-svg.happy { animation: bounce .6s ease; }
+  .cat-svg.sad { animation: sad .8s ease; }
+  @keyframes bounce {
+    0%,100% { transform: translateY(0) scale(1); }
+    30% { transform: translateY(-16px) scale(1.08); }
+    60% { transform: translateY(0) scale(.96); }
+  }
+  @keyframes sad {
+    0%,100% { transform: rotate(0); }
+    25% { transform: rotate(-6deg) translateY(4px); }
+    75% { transform: rotate(6deg) translateY(4px); }
+  }
+  .cat-ear { animation: ear 2.4s ease-in-out infinite; transform-origin: center bottom; }
+  .cat-ear.right { animation-delay: .3s; }
+  @keyframes ear {
+    0%, 90%, 100% { transform: rotate(0); }
+    95% { transform: rotate(-8deg); }
+  }
+  .cat-eye { animation: blink 4s infinite; transform-origin: center; }
+  @keyframes blink {
+    0%, 92%, 100% { transform: scaleY(1); }
+    95% { transform: scaleY(.1); }
+  }
+  .cat-tail { animation: tail 2.2s ease-in-out infinite; transform-origin: left center; }
+  @keyframes tail {
+    0%,100% { transform: rotate(0); }
+    50% { transform: rotate(14deg); }
+  }
   .card {
-    background: #fff; border-radius: 16px; padding: 20px;
-    box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    background: rgba(255,255,255,.82);
+    backdrop-filter: blur(10px);
+    border-radius: 20px; padding: 20px;
+    box-shadow: 0 8px 24px rgba(58,134,255,.12);
     margin-bottom: 16px;
+    border: 1px solid rgba(255,255,255,.7);
   }
-  .lesson-list { display: grid; gap: 12px; }
+  .lesson-list { display: grid; gap: 10px; }
   .lesson-item {
     display: flex; justify-content: space-between; align-items: center;
-    padding: 14px 16px; border-radius: 12px;
-    background: #fff; border: 2px solid #e0e0e0;
+    padding: 14px 16px; border-radius: 14px;
+    background: linear-gradient(90deg, #fff0f6, #e9fbf0);
+    border: 2px solid rgba(255,93,143,.15);
     cursor: pointer; transition: all .15s;
   }
-  .lesson-item:hover { border-color: #ffb703; background: #fff8e1; }
-  .lesson-item.done { border-color: #2a9d8f; background: #e0f2f1; }
-  .lesson-title { font-weight: bold; }
-  .lesson-status { font-size: 13px; color: #888; }
-  .question { font-size: 18px; margin-bottom: 12px; }
+  .lesson-item:hover {
+    border-color: #ff5d8f;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(255,93,143,.18);
+  }
+  .lesson-item.done {
+    border-color: #52b788;
+    background: linear-gradient(90deg, #e9fbf0, #e3f2ff);
+  }
+  .lesson-title { font-weight: 700; }
+  .lesson-status { font-size: 12px; color: #6c757d; margin-top: 2px; }
+  .question { font-size: 18px; margin-bottom: 12px; font-weight: 600; }
   .options { display: grid; gap: 8px; }
   .opt {
-    padding: 12px; border: 2px solid #e0e0e0; border-radius: 12px;
+    padding: 12px; border: 2px solid #d7e3f4; border-radius: 14px;
     background: #fff; cursor: pointer; font-size: 16px;
-    transition: all .15s;
+    transition: all .15s; color: #2b2d42;
   }
-  .opt:hover { border-color: #ffb703; background: #fff8e1; }
-  .opt.correct { border-color: #2a9d8f; background: #e0f2f1; }
-  .opt.wrong { border-color: #e63946; background: #ffebee; }
+  .opt:hover { border-color: #ff5d8f; background: #fff0f6; }
+  .opt.correct { border-color: #52b788; background: #d8f3dc; }
+  .opt.wrong { border-color: #e63946; background: #ffe5e5; }
   button.primary {
     width: 100%; padding: 14px; font-size: 16px;
-    background: #ffb703; border: none; border-radius: 12px;
-    cursor: pointer; font-weight: bold;
-    margin-top: 8px;
+    background: linear-gradient(90deg, #ff5d8f, #3a86ff);
+    color: #fff; border: none; border-radius: 14px;
+    cursor: pointer; font-weight: 700; margin-top: 10px;
+    transition: transform .1s, filter .2s;
   }
+  button.primary:hover { filter: brightness(1.08); }
   button.primary:active { transform: scale(.98); }
+  .back-btn {
+    background: rgba(255,255,255,.8) !important;
+    color: #2b2d42 !important;
+    width: auto !important;
+    padding: 8px 16px !important;
+    margin-bottom: 12px !important;
+    border: 2px solid #d7e3f4;
+  }
   .chat-toggle {
     position: fixed; bottom: 16px; right: 16px;
-    width: 56px; height: 56px; border-radius: 50%;
-    background: #ffb703; border: none; font-size: 28px;
-    cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.2);
+    width: 58px; height: 58px; border-radius: 50%;
+    background: linear-gradient(135deg, #ff5d8f, #3a86ff);
+    border: none; font-size: 26px; color: #fff;
+    cursor: pointer; box-shadow: 0 6px 16px rgba(58,134,255,.35);
     z-index: 10;
   }
   .chat-panel {
-    position: fixed; bottom: 80px; right: 16px;
+    position: fixed; bottom: 84px; right: 16px;
     width: 320px; max-height: 400px;
-    background: #fff; border-radius: 16px;
-    box-shadow: 0 8px 24px rgba(0,0,0,.2);
+    background: #fff; border-radius: 18px;
+    box-shadow: 0 12px 28px rgba(0,0,0,.2);
     display: none; flex-direction: column;
-    overflow: hidden;
-    z-index: 10;
+    overflow: hidden; z-index: 10;
   }
   .chat-panel.open { display: flex; }
-  .chat-header { background: #ffb703; padding: 10px 14px; font-weight: bold; }
+  .chat-header {
+    background: linear-gradient(90deg, #ff5d8f, #3a86ff);
+    color: #fff; padding: 10px 14px; font-weight: 700;
+  }
   .chat-messages { flex: 1; overflow-y: auto; padding: 10px; font-size: 14px; }
-  .msg { margin-bottom: 8px; padding: 8px 10px; border-radius: 10px; max-width: 85%; }
-  .msg.user { background: #fff8e1; margin-left: auto; }
-  .msg.bot { background: #e0f2f1; }
+  .msg { margin-bottom: 8px; padding: 8px 10px; border-radius: 12px; max-width: 85%; line-height: 1.35; }
+  .msg.user { background: #fff0f6; margin-left: auto; }
+  .msg.bot { background: #e9fbf0; }
   .chat-input { display: flex; border-top: 1px solid #eee; }
-  .chat-input input { flex: 1; padding: 10px; border: none; outline: none; }
-  .chat-input button { padding: 10px 14px; background: #ffb703; border: none; cursor: pointer; }
+  .chat-input input { flex: 1; padding: 10px; border: none; outline: none; font-size: 14px; }
+  .chat-input button { padding: 10px 14px; background: #3a86ff; color: #fff; border: none; cursor: pointer; font-weight: 700; }
   .hidden { display: none; }
 </style>
 </head>
 <body>
 <div class="app">
   <header>
-    <h1>🐱 Кот-Линго</h1>
+    <h1>🐾 Кот-Линго</h1>
     <div class="stats">
       <div class="stat">🔥 <span id="streak">0</span></div>
       <div class="stat">⭐ <span id="xp">0</span></div>
     </div>
   </header>
 
-  <div class="cat" id="cat">🐱</div>
+  <div class="cat-wrap">
+    <svg class="cat-svg" id="cat" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+      <g class="cat-tail">
+        <path d="M150 150 Q190 150 185 120 Q180 100 165 110" fill="none" stroke="#ff9f68" stroke-width="10" stroke-linecap="round"/>
+      </g>
+      <ellipse cx="100" cy="160" rx="52" ry="30" fill="#ffb86b"/>
+      <circle cx="100" cy="100" r="58" fill="#ffcf8b"/>
+      <g class="cat-ear left">
+        <polygon points="52,70 70,28 92,62" fill="#ffb86b"/>
+        <polygon points="60,65 72,40 86,60" fill="#ff8fab"/>
+      </g>
+      <g class="cat-ear right">
+        <polygon points="148,70 130,28 108,62" fill="#ffb86b"/>
+        <polygon points="140,65 128,40 114,60" fill="#ff8fab"/>
+      </g>
+      <g class="cat-eye">
+        <circle cx="80" cy="98" r="7" fill="#2b2d42"/>
+        <circle cx="120" cy="98" r="7" fill="#2b2d42"/>
+        <circle cx="82" cy="96" r="2.2" fill="#fff"/>
+        <circle cx="122" cy="96" r="2.2" fill="#fff"/>
+      </g>
+      <polygon points="100,112 94,118 106,118" fill="#ff5d8f"/>
+      <path d="M100 118 Q92 128 84 122" fill="none" stroke="#2b2d42" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M100 118 Q108 128 116 122" fill="none" stroke="#2b2d42" stroke-width="2.2" stroke-linecap="round"/>
+      <line x1="60" y1="115" x2="38" y2="110" stroke="#2b2d42" stroke-width="1.6"/>
+      <line x1="60" y1="122" x2="38" y2="126" stroke="#2b2d42" stroke-width="1.6"/>
+      <line x1="140" y1="115" x2="162" y2="110" stroke="#2b2d42" stroke-width="1.6"/>
+      <line x1="140" y1="122" x2="162" y2="126" stroke="#2b2d42" stroke-width="1.6"/>
+      <ellipse cx="72" cy="185" rx="12" ry="7" fill="#ffb86b"/>
+      <ellipse cx="128" cy="185" rx="12" ry="7" fill="#ffb86b"/>
+    </svg>
+  </div>
 
-  <!-- Меню уроков -->
   <div class="card" id="menu-card">
     <h2 style="margin-bottom:12px;">Уроки</h2>
     <div class="lesson-list" id="lesson-list"></div>
   </div>
 
-  <!-- Экран урока -->
   <div class="card hidden" id="lesson-card">
-    <button class="primary" style="width:auto; padding:6px 12px; margin-bottom:12px;" onclick="backToMenu()">← К урокам</button>
+    <button class="primary back-btn" onclick="backToMenu()">← К урокам</button>
     <div class="question" id="question"></div>
     <div class="options" id="options"></div>
     <button class="primary hidden" id="next-btn" onclick="nextQuestion()">Далее →</button>
   </div>
 
-  <!-- Экран завершения -->
   <div class="card hidden" id="done-card">
     <h2>Урок пройден! 🎉</h2>
-    <p>Кот доволен. Возвращайся завтра — серия растёт!</p>
+    <p style="margin:8px 0;">Кот доволен. Возвращайся завтра — серия растёт!</p>
     <button class="primary" onclick="backToMenu()">К урокам</button>
   </div>
 </div>
@@ -133,7 +226,7 @@
 
 <script>
 // ==== НАСТРОЙКИ ====
-const AGNES_KEY = 'ВСТАВЬТЕ_НОВЫЙ_КЛЮЧ';
+const AGNES_KEY = 'sk-Q44FzIz9BYAe0DSq69iT70AQu0ch7NMWDNFDbwNgRgUhz7v5';
 const AGNES_URL = 'https://apihub.agnes-ai.com/v1/chat/completions';
 
 // ==== УРОКИ ====
@@ -256,8 +349,10 @@ function choose(i, btn) {
 
 function setCat(mood) {
   const c = document.getElementById('cat');
-  c.className = 'cat ' + mood;
-  setTimeout(() => c.className = 'cat', 800);
+  c.classList.remove('happy', 'sad');
+  void c.offsetWidth;
+  c.classList.add(mood);
+  setTimeout(() => c.classList.remove(mood), 900);
 }
 
 function nextQuestion() {
@@ -335,4 +430,7 @@ function addMsg(text, who) {
 }
 </script>
 </body>
-</html> 
+</html>
+
+
+
